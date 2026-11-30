@@ -241,7 +241,9 @@ body{background:var(--bg);color:var(--text);min-height:100vh;padding:10px 10px 3
 
 <script>
 const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-const inTelegram = !!(tg && tg.initData && tg.initData.length > 0);
+// Reply Keyboard web_app buttons intentionally leave initData empty and use sendData() instead,
+// so detect Telegram via tg.platform !== 'unknown' or TelegramWebviewProxy.
+const inTelegram = !!(window.TelegramWebviewProxy || (tg && ((tg.platform && tg.platform !== 'unknown') || (tg.initData && tg.initData.length > 0))));
 if (tg) { tg.ready(); tg.expand(); }
 
 const I18N = {
@@ -293,12 +295,15 @@ const I18N = {
   }
 };
 
-function decodeStateFromHash() {
+function decodeStateFromUrl() {
   try {
-    const h = location.hash || '';
-    const m = h.match(/s=([A-Za-z0-9\-_]+)/);
-    if (!m) return null;
-    let b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+    let raw = new URLSearchParams(location.search).get('s');
+    if (!raw) {
+      const m = (location.hash || '').match(/(?:^#|&)s=([A-Za-z0-9\-_]+)/);
+      if (m) raw = m[1];
+    }
+    if (!raw) return null;
+    let b64 = raw.replace(/-/g, '+').replace(/_/g, '/');
     while (b64.length % 4) b64 += '=';
     const bin = atob(b64);
     const bytes = new Uint8Array(bin.length);
@@ -307,7 +312,7 @@ function decodeStateFromHash() {
   } catch (e) { console.error(e); return null; }
 }
 
-const rawState = decodeStateFromHash() || {
+const rawState = decodeStateFromUrl() || {
   v:'3.6', l:'ar', tz:120, ap:1, ip:'192.168.1.207', w:'Demo-WiFi', r:-65, u:'919157270', adm:1,
   d:[{i:0,e:1,n:'HP ZBook 15 G3',m:'98:E7:F4:D3:F4:43',ip:'192.168.1.50',wp:9,ap:9999,hs:1}],
   s:[]
@@ -356,7 +361,8 @@ function openModal(title, msg, onYes) {
 function closeModal() { document.getElementById('modalBg').classList.add('hide'); pendingModalFn = null; }
 document.getElementById('modalYes').onclick = () => { const fn = pendingModalFn; closeModal(); if (fn) fn(); };
 
-function confirmAction(type, idx, name) {
+function confirmAction(type, idx) {
+  const name = (typeof idx === 'number' && devices[idx] && devices[idx].n) ? devices[idx].n : ('PC #' + ((idx || 0) + 1));
   if (type === 'shutdown') openModal('🛑 ' + name, T('confirmShut'), () => sendOp({op:'act', d:idx, a:'shutdown'}));
   else if (type === 'restart') openModal('🔁 ' + name, T('confirmReb'), () => sendOp({op:'act', d:idx, a:'restart'}));
   else if (type === 'reboot') openModal('🔄 ESP32', T('confirmEsp'), () => sendOp({op:'reboot'}));
@@ -376,8 +382,8 @@ function renderControl() {
         <button class="btn btn-sec" onclick="sendOp({op:'act',d:${d.i},a:'health'})">${T('bAgent')}</button>
         <button class="btn btn-sec" onclick="sendOp({op:'act',d:${d.i},a:'lock'})">${T('bLock')}</button>
         <button class="btn btn-sec" onclick="sendOp({op:'act',d:${d.i},a:'sleep'})">${T('bSleep')}</button>
-        <button class="btn btn-warn" onclick="confirmAction('restart',${d.i},'${esc(d.n).replace(/'/g,"\\'")}')">${T('bReboot')}</button>
-        <button class="btn btn-danger" onclick="confirmAction('shutdown',${d.i},'${esc(d.n).replace(/'/g,"\\'")}')">${T('bShut')}</button>
+        <button class="btn btn-warn" onclick="confirmAction('restart',${d.i})">${T('bReboot')}</button>
+        <button class="btn btn-danger" onclick="confirmAction('shutdown',${d.i})">${T('bShut')}</button>
       </div>
     </div>`).join('');
 }
@@ -455,12 +461,17 @@ function renderSchedules() {
         </div>
       </div>
       <div class="row" style="margin-top:8px">
-        <button class="btn btn-sec btn-sm" onclick="sendOp({op:'sch_save',i:${s.i},e:${s.e?0:1},d:${s.d},a:${s.a},h:${s.h},m:${s.m},k:${s.k},n:'${esc(s.n).replace(/'/g,"\\'")}'})">${s.e?T('toggleOff'):T('toggleOn')}</button>
+        <button class="btn btn-sec btn-sm" onclick="toggleSch(${s.i})">${s.e?T('toggleOff'):T('toggleOn')}</button>
         <button class="btn btn-primary btn-sm" onclick="openEditSch(${s.i})">${T('edit')}</button>
         <button class="btn btn-danger btn-sm" onclick="sendOp({op:'sch_del',i:${s.i}})">${T('del')}</button>
       </div>
     </div>`;
   }).join('');
+}
+function toggleSch(idx) {
+  const s = schedules.find(x => x.i === idx);
+  if (!s) return;
+  sendOp({op:'sch_save', i:s.i, e:s.e?0:1, d:s.d, a:s.a, h:s.h, m:s.m, k:s.k, n:s.n||''});
 }
 function openNewSch() {
   editSchIdx = -1;
