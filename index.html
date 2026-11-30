@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ESP32 Wake-on-LAN Mini App</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --bg:#0b1120;--card:#111b2e;--card2:#162238;--border:#233554;
+  --text:#e6edf7;--muted:#8fa3bf;--accent:#3b82f6;--ok:#10b981;--warn:#f59e0b;--err:#ef4444;--r:13px;
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);min-height:100vh;padding:10px 10px 36px;line-height:1.45}
+.wrap{max-width:540px;margin:0 auto}
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;padding:11px 13px;background:var(--card);border:1px solid var(--border);border-radius:var(--r)}
+.brand{display:flex;align-items:center;gap:9px;min-width:0}
+.dot{width:12px;height:12px;border-radius:50%;background:#38bdf8;box-shadow:0 0 10px #38bdf8;flex-shrink:0}
+.brand h1{font-size:15px;font-weight:800;white-space:nowrap}
+.brand small{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.demo-bar{background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.4);color:#fde68a;border-radius:10px;padding:8px 11px;font-size:11.5px;margin-bottom:10px;text-align:center}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:10px}
+.tab{background:var(--card);border:1px solid var(--border);color:var(--muted);padding:8px 2px;border-radius:10px;font-size:11px;font-weight:700;cursor:pointer;text-align:center}
+.tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:13px;margin-bottom:10px}
+.card h2{font-size:13.5px;font-weight:800;margin-bottom:10px;color:#cbd5e1;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.stat{background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:8px 10px}
+.stat .k{font-size:10.5px;color:var(--muted);margin-bottom:2px}
+.stat .v{font-size:12.5px;font-weight:700;word-break:break-word}
+.ltr{direction:ltr;unicode-bidi:embed;text-align:left}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;white-space:nowrap}
+.b-ok{background:rgba(16,185,129,.16);color:#34d399;border:1px solid rgba(16,185,129,.35)}
+.b-warn{background:rgba(245,158,11,.16);color:#fbbf24;border:1px solid rgba(245,158,11,.35)}
+.btn{width:100%;border:none;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:#fff;transition:.12s}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:linear-gradient(135deg,#3b82f6,#2563eb)}
+.btn-wake{background:linear-gradient(135deg,#10b981,#059669);padding:12px;font-size:14px}
+.btn-sec{background:var(--card2);border:1px solid var(--border);color:var(--text)}
+.btn-warn{background:linear-gradient(135deg,#f59e0b,#d97706)}
+.btn-danger{background:linear-gradient(135deg,#ef4444,#b91c1c)}
+.btn-sm{width:auto;padding:6px 10px;font-size:11.5px;border-radius:8px}
+.row{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.row .btn{flex:1;min-width:84px}
+.dev-card{background:var(--card2);border:1px solid var(--border);border-radius:11px;padding:12px;margin-bottom:9px}
+.dev-name{font-size:14px;font-weight:800;margin-bottom:2px}
+.dev-meta{font-size:11px;color:var(--muted);margin-bottom:8px}
+.act-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px}
+.act-grid .btn{padding:8px 4px;font-size:11.5px}
+.slot-bar{display:flex;gap:5px;margin-bottom:10px;flex-wrap:wrap}
+.slot-btn{flex:1;min-width:56px;background:var(--card2);border:1px solid var(--border);color:var(--muted);padding:7px 4px;border-radius:9px;font-size:11px;font-weight:700;cursor:pointer;text-align:center}
+.slot-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.slot-btn.on::before{content:"● ";color:#34d399}
+.slot-btn.active.on::before{color:#bbf7d0}
+.field{margin-bottom:9px}
+.field label{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px;font-weight:600}
+.field input,.field select{width:100%;background:#0b1324;border:1px solid var(--border);border-radius:9px;padding:9px 10px;color:var(--text);font-size:13px;outline:none}
+.field input:focus,.field select:focus{border-color:var(--accent)}
+.hint{font-size:10.8px;color:var(--muted);margin-top:3px}
+.chk{display:flex;align-items:center;gap:7px;font-size:12.5px;margin:8px 0;cursor:pointer}
+.chk input{width:16px;height:16px;accent-color:var(--accent)}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:6px 0}
+.day-btn{background:#0b1324;border:1px solid var(--border);color:var(--muted);padding:6px 2px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;text-align:center}
+.day-btn.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.sch-card{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.sch-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.empty-box{text-align:center;padding:20px 10px;border:1px dashed var(--border);border-radius:10px;color:var(--muted);font-size:12.5px;margin-bottom:8px}
+.pane{display:none}.pane.active{display:block}
+.hide{display:none!important}
+.sep{height:1px;background:var(--border);margin:11px 0}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.68);display:flex;align-items:center;justify-content:center;padding:16px;z-index:99}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;max-width:340px;width:100%;text-align:center}
+.modal h3{font-size:15px;margin-bottom:6px}
+.modal p{font-size:12.5px;color:var(--muted);margin-bottom:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="demoBar" class="demo-bar hide"></div>
+
+  <div class="hdr">
+    <div class="brand">
+      <div class="dot"></div>
+      <div style="min-width:0">
+        <h1>ESP32 WoL <span style="font-size:10px;color:#38bdf8" id="verTag">v3.6</span></h1>
+        <small id="hdrSub">Telegram Mini App</small>
+      </div>
+    </div>
+    <button class="btn btn-sec btn-sm" id="langBtn" onclick="toggleLocalLang()">EN</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="openTab('ctrl',this)" data-i18n="tCtrl">⚡ التحكم</button>
+    <button class="tab" onclick="openTab('devs',this)" data-i18n="tDevs">💻 الأجهزة</button>
+    <button class="tab" onclick="openTab('sch',this)" data-i18n="tSch">⏰ الجدولة</button>
+    <button class="tab" onclick="openTab('usr',this)" data-i18n="tUsr">👥 المستخدمون</button>
+    <button class="tab" onclick="openTab('sys',this)" data-i18n="tSys">⚙️ النظام</button>
+  </div>
+
+  <!-- TAB 1: CONTROL -->
+  <div id="pane-ctrl" class="pane active">
+    <div class="card">
+      <h2 data-i18n="ctrlTitle">الأجهزة المفعّلة</h2>
+      <div id="ctrlDevices"></div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn btn-primary" onclick="sendOp({op:'status'})" data-i18n="btnStatus">📊 فحص حالة الكل</button>
+        <button class="btn btn-sec" onclick="sendOp({op:'logs'})" data-i18n="btnLogs">📜 عرض السجل</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: DEVICES -->
+  <div id="pane-devs" class="pane">
+    <div class="card">
+      <h2 data-i18n="devsTitle">إدارة الأجهزة (1–5)</h2>
+      <div id="devSlotBar" class="slot-bar"></div>
+      <label class="chk"><input id="dEnabled" type="checkbox"> <span data-i18n="dEnable">تفعيل هذا الجهاز</span></label>
+      <div class="field"><label data-i18n="dName">اسم الجهاز</label><input id="dName" type="text" maxlength="31" placeholder="HP ZBook 15 G3"></div>
+      <div class="grid">
+        <div class="field"><label>MAC Address</label><input id="dMac" type="text" maxlength="17" class="ltr" placeholder="AA:BB:CC:DD:EE:FF"></div>
+        <div class="field"><label>PC Local IP</label><input id="dIp" type="text" maxlength="15" class="ltr" placeholder="192.168.1.50"></div>
+      </div>
+      <div class="field"><label data-i18n="dBcast">Broadcast IP (اختياري — اتركه فارغاً للتلقائي)</label><input id="dBcast" type="text" maxlength="15" class="ltr" placeholder="Auto"></div>
+      <div class="grid">
+        <div class="field"><label>WoL Port</label><input id="dWolPort" type="number" class="ltr" value="9"></div>
+        <div class="field"><label>PC Agent Port</label><input id="dAgentPort" type="number" class="ltr" value="9999"></div>
+      </div>
+      <div class="field">
+        <label data-i18n="dSec">مفتاح HMAC Secret (اختياري)</label>
+        <input id="dSecret" type="password" maxlength="32" class="ltr" placeholder="Leave blank to keep">
+        <div class="hint" id="dSecHint"></div>
+      </div>
+      <button class="btn btn-primary" onclick="saveDevice()" data-i18n="saveDev">💾 حفظ الجهاز في الـ ESP32</button>
+    </div>
+  </div>
+
+  <!-- TAB 3: SCHEDULES -->
+  <div id="pane-sch" class="pane">
+    <div class="card">
+      <h2>
+        <span id="schCountTitle" data-i18n="schTitle">المواعيد المجدولة</span>
+        <button class="btn btn-wake btn-sm" onclick="openNewSch()" data-i18n="addSch">➕ إضافة موعد</button>
+      </h2>
+      <div id="schList"></div>
+
+      <div id="schFormBox" class="hide">
+        <div class="sep"></div>
+        <h2 id="schFormTitle"></h2>
+        <label class="chk"><input id="sEnabled" type="checkbox" checked> <span data-i18n="sEnable">تفعيل الموعد</span></label>
+        <div class="grid">
+          <div class="field"><label data-i18n="sName">اسم الموعد</label><input id="sLabel" type="text" maxlength="31"></div>
+          <div class="field"><label data-i18n="sTime">الوقت (24 ساعة)</label><input id="sTime" type="time" class="ltr" value="08:30"></div>
+        </div>
+        <div class="grid">
+          <div class="field"><label data-i18n="sDev">الجهاز</label><select id="sDev"></select></div>
+          <div class="field"><label data-i18n="sAct">الإجراء</label><select id="sAct"></select></div>
+        </div>
+        <div class="field">
+          <label data-i18n="sDays">أيام التكرار</label>
+          <div class="days" id="dayPicker"></div>
+          <div class="row" style="margin-top:5px">
+            <button type="button" class="btn btn-sec btn-sm" onclick="setDaysMask(127)" data-i18n="dEvery">كل يوم</button>
+            <button type="button" class="btn btn-sec btn-sm" onclick="setDaysMask(31)" data-i18n="dSunThu">الأحد–الخميس</button>
+            <button type="button" class="btn btn-sec btn-sm" onclick="setDaysMask(62)" data-i18n="dMonFri">الإثنين–الجمعة</button>
+          </div>
+        </div>
+        <div class="row">
+          <button class="btn btn-primary" onclick="saveSchedule()" data-i18n="saveSch">💾 حفظ الموعد</button>
+          <button class="btn btn-sec" onclick="closeSchForm()" data-i18n="cancel">إلغاء</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="tzTitle">🌍 المنطقة الزمنية (NTP)</h2>
+      <div class="row" style="align-items:center">
+        <div class="field" style="flex:2;margin:0">
+          <select id="tzSelect">
+            <option value="120">Cairo / Egypt (UTC+2)</option>
+            <option value="180">Cairo DST / Riyadh (UTC+3)</option>
+            <option value="240">Dubai / Abu Dhabi (UTC+4)</option>
+            <option value="60">Central Europe / Tunis (UTC+1)</option>
+            <option value="0">UTC / London / Morocco (UTC+0)</option>
+            <option value="-300">New York (UTC-5)</option>
+          </select>
+        </div>
+        <button class="btn btn-primary btn-sm" style="flex:0 0 auto;padding:9px 14px" onclick="saveTz()" data-i18n="saveTz">حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: USERS -->
+  <div id="pane-usr" class="pane">
+    <div class="card">
+      <h2 data-i18n="usrTitle">👥 المستخدمون المصرح لهم (حتى 5)</h2>
+      <div class="field">
+        <label data-i18n="usrLbl">أرقام Telegram User IDs (افصل بينهم بفاصلة ,)</label>
+        <input id="usrInput" type="text" maxlength="120" class="ltr" placeholder="919157270, 123456789">
+        <div class="hint" data-i18n="usrHint">أول رقم هو الأدمن الرئيسي 👑 — التعديل متاح للأدمن الرئيسي فقط.</div>
+      </div>
+      <button id="usrSaveBtn" class="btn btn-primary" onclick="saveUsers()" data-i18n="saveUsr">💾 حفظ قائمة المستخدمين</button>
+    </div>
+  </div>
+
+  <!-- TAB 5: SYSTEM -->
+  <div id="pane-sys" class="pane">
+    <div class="card">
+      <h2 data-i18n="sysTitle">⚙️ حالة وإعدادات ESP32</h2>
+      <div class="grid" style="margin-bottom:9px">
+        <div class="stat"><div class="k">Wi-Fi</div><div class="v ltr" id="stWifi">—</div></div>
+        <div class="stat"><div class="k">Local IP</div><div class="v ltr" id="stIp">—</div></div>
+        <div class="stat"><div class="k">Signal</div><div class="v ltr" id="stRssi">—</div></div>
+        <div class="stat"><div class="k">Setup AP</div><div class="v" id="stAp">—</div></div>
+      </div>
+      <div class="row">
+        <button class="btn btn-sec" onclick="sendOp({op:'ap',on:true})" data-i18n="apOn">📡 تشغيل AP</button>
+        <button class="btn btn-sec" onclick="sendOp({op:'ap',on:false})" data-i18n="apOff">📡 إيقاف AP</button>
+      </div>
+      <div class="row">
+        <button class="btn btn-sec" onclick="saveRemoteLang('ar')">🌐 حفظ العربية</button>
+        <button class="btn btn-sec" onclick="saveRemoteLang('en')">🌐 Save English</button>
+      </div>
+      <div class="sep"></div>
+      <button class="btn btn-warn" onclick="confirmAction('reboot')" data-i18n="rebootEsp">🔄 إعادة تشغيل ESP32</button>
+      <div class="hint" style="margin-top:8px" data-i18n="otaNote">🚀 لتحديث الفيرموير عن بُعد: فقط أرسل ملف .bin مباشرة في شات البوت!</div>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRMATION MODAL -->
+<div id="modalBg" class="modal-bg hide">
+  <div class="modal">
+    <h3 id="modalTitle"></h3>
+    <p id="modalMsg"></p>
+    <div class="row">
+      <button class="btn btn-danger" id="modalYes"></button>
+      <button class="btn btn-sec" onclick="closeModal()" data-i18n="cancel">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+const inTelegram = !!(tg && tg.initData && tg.initData.length > 0);
+if (tg) { tg.ready(); tg.expand(); }
+
+const I18N = {
+  ar: {
+    tCtrl:'⚡ التحكم',tDevs:'💻 الأجهزة',tSch:'⏰ الجدولة',tUsr:'👥 المستخدمون',tSys:'⚙️ النظام',
+    ctrlTitle:'الأجهزة المفعّلة (اضغط أي أمر للتنفيذ الفوري)',btnStatus:'📊 فحص حالة الكل',btnLogs:'📜 عرض السجل',
+    devsTitle:'إدارة الأجهزة المستهدفة (1–5)',dEnable:'تفعيل هذا الجهاز في القائمة',dName:'اسم الجهاز',
+    dBcast:'Broadcast IP (اختياري — اتركه فارغاً للتلقائي)',dSec:'مفتاح HMAC Secret (اتركه فارغاً للإبقاء على الحالي)',saveDev:'💾 حفظ الجهاز في ESP32',
+    schTitle:'المواعيد المجدولة',addSch:'➕ إضافة موعد',sEnable:'تفعيل هذا الموعد',sName:'اسم الموعد',sNamePh:'مثلاً: إغلاق الليل أو تشغيل الصباح',
+    sTime:'الوقت (24 ساعة)',sDev:'الجهاز',sAct:'الإجراء',sDays:'أيام التكرار',dEvery:'كل يوم',dSunThu:'الأحد–الخميس',dMonFri:'الإثنين–الجمعة',
+    saveSch:'💾 حفظ الموعد',cancel:'إلغاء',tzTitle:'🌍 المنطقة الزمنية (NTP)',saveTz:'حفظ',
+    usrTitle:'👥 المستخدمون المصرح لهم (حتى 5)',usrLbl:'أرقام Telegram User IDs (افصل بفاصلة ,)',
+    usrHint:'أول رقم هو الأدمن الرئيسي 👑 — التعديل متاح للأدمن الرئيسي فقط.',saveUsr:'💾 حفظ المستخدمين',
+    sysTitle:'⚙️ حالة وإعدادات ESP32',apOn:'📡 تشغيل AP',apOff:'📡 إيقاف AP',rebootEsp:'🔄 إعادة تشغيل ESP32',
+    otaNote:'🚀 لتحديث الفيرموير عن بُعد: أرسل أو اعمل Forward لملف esp32_wol_bot.ino.bin مباشرة في شات البوت!',
+    days:['أحد','إثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'],
+    acts:['⚡ تشغيل الجهاز (Wake)','🛑 إغلاق كامل (Shutdown)','😴 وضع السكون (Sleep)','🔒 قفل الشاشة (Lock)','🔁 إعادة تشغيل (Restart)'],
+    wakeBtn:'⚡ تشغيل الجهاز (Wake-on-LAN)',bPing:'🔍 Ping',bAgent:'🔗 Agent',bLock:'🔒 قفل',bSleep:'😴 سكون',bReboot:'🔁 ريستارت',bShut:'🛑 إغلاق',
+    noDevs:'لا توجد أجهزة مفعّلة — أضف جهازاً من تبويب الأجهزة.',emptySlot:'فارغ',
+    noSch:'لا توجد مواعيد مجدولة بعد — اضغط "➕ إضافة موعد" لإنشاء موعد جديد.',
+    addSchTitle:'➕ إضافة موعد جديد',editSchTitle:'✏️ تعديل الموعد',schOn:'مفعّل',schOff:'متوقف',edit:'✏️ تعديل',del:'🗑️ حذف',toggleOn:'تفعيل',toggleOff:'إيقاف',
+    secSaved:'مفتاح HMAC محفوظ ✅',secNone:'⚠️ لم يتم ضبط المفتاح بعد',
+    demo:'وضع المعاينة — افتح هذه الصفحة من زر 📱 Mini App داخل بوت تيليجرام للتحكم الفعلي في القطعة.',
+    confirmYes:'نعم، نفّذ الآن',confirmShut:'تأكيد إغلاق الجهاز بالكامل (Shutdown)؟',confirmReb:'تأكيد إعادة تشغيل الجهاز (Restart)؟',confirmEsp:'تأكيد إعادة تشغيل قطعة ESP32؟',
+    adminOnly:'🔒 متاح للأدمن الرئيسي فقط'
+  },
+  en: {
+    tCtrl:'⚡ Control',tDevs:'💻 Devices',tSch:'⏰ Schedule',tUsr:'👥 Users',tSys:'⚙️ System',
+    ctrlTitle:'Enabled Devices (Tap any action to execute)',btnStatus:'📊 Check All Status',btnLogs:'📜 View Logs',
+    devsTitle:'Target Devices Manager (1–5)',dEnable:'Enable this device',dName:'Device Name',
+    dBcast:'Broadcast IP (optional — leave blank for Auto)',dSec:'HMAC Secret (leave blank to keep current)',saveDev:'💾 Save Device to ESP32',
+    schTitle:'Scheduled Tasks',addSch:'➕ Add Schedule',sEnable:'Enable this schedule',sName:'Schedule Name',sNamePh:'e.g. Night Shutdown or Morning Wake',
+    sTime:'Time (24-hour)',sDev:'Target PC',sAct:'Action',sDays:'Repeat Days',dEvery:'Every Day',dSunThu:'Sun–Thu',dMonFri:'Mon–Fri',
+    saveSch:'💾 Save Schedule',cancel:'Cancel',tzTitle:'🌍 Timezone (NTP)',saveTz:'Save',
+    usrTitle:'👥 Authorized Users (Up to 5)',usrLbl:'Telegram User IDs (comma-separated)',
+    usrHint:'1st ID is Primary Admin 👑 — Only Primary Admin can modify users.',saveUsr:'💾 Save Users',
+    sysTitle:'⚙️ ESP32 Status & Controls',apOn:'📡 Start AP',apOff:'📡 Stop AP',rebootEsp:'🔄 Reboot ESP32',
+    otaNote:'🚀 To update firmware remotely: send or forward esp32_wol_bot.ino.bin directly into the bot chat!',
+    days:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
+    acts:['⚡ Wake PC','🛑 Shutdown PC','😴 Sleep PC','🔒 Lock Screen','🔁 Restart PC'],
+    wakeBtn:'⚡ Wake PC (Wake-on-LAN)',bPing:'🔍 Ping',bAgent:'🔗 Agent',bLock:'🔒 Lock',bSleep:'😴 Sleep',bReboot:'🔁 Restart',bShut:'🛑 Shutdown',
+    noDevs:'No enabled devices — add one from the Devices tab.',emptySlot:'Empty',
+    noSch:'No schedules yet — tap "➕ Add Schedule" to create one.',
+    addSchTitle:'➕ New Schedule',editSchTitle:'✏️ Edit Schedule',schOn:'Active',schOff:'Paused',edit:'✏️ Edit',del:'🗑️ Delete',toggleOn:'Enable',toggleOff:'Pause',
+    secSaved:'HMAC Secret configured ✅',secNone:'⚠️ HMAC Secret not set yet',
+    demo:'Preview Mode — Open via the 📱 Mini App button inside your Telegram bot to control your ESP32.',
+    confirmYes:'Yes, Confirm',confirmShut:'Confirm full PC Shutdown?',confirmReb:'Confirm PC Restart?',confirmEsp:'Confirm ESP32 Reboot?',
+    adminOnly:'🔒 Primary Admin only'
+  }
+};
+
+function decodeStateFromHash() {
+  try {
+    const h = location.hash || '';
+    const m = h.match(/s=([A-Za-z0-9\-_]+)/);
+    if (!m) return null;
+    let b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return JSON.parse(new TextDecoder('utf-8').decode(bytes));
+  } catch (e) { console.error(e); return null; }
+}
+
+const rawState = decodeStateFromHash() || {
+  v:'3.6', l:'ar', tz:120, ap:1, ip:'192.168.1.207', w:'Demo-WiFi', r:-65, u:'919157270', adm:1,
+  d:[{i:0,e:1,n:'HP ZBook 15 G3',m:'98:E7:F4:D3:F4:43',ip:'192.168.1.50',wp:9,ap:9999,hs:1}],
+  s:[]
+};
+
+// Normalize all 5 device slots cleanly
+const devices = [];
+for (let i = 0; i < 5; i++) {
+  const found = (rawState.d || []).find(x => x.i === i);
+  devices.push(found || {i, e:0, n:'', m:'', ip:'', bp:'', wp:9, ap:9999, hs:1});
+}
+const schedules = rawState.s || [];
+
+let lang = rawState.l === 'en' ? 'en' : 'ar';
+let selDev = 0, editSchIdx = -1, editDaysMask = 127, pendingModalFn = null;
+
+function T(k) { return (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k; }
+function esc(s) { return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function haptic() { try { if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light'); } catch(e){} }
+
+function sendOp(obj) {
+  haptic();
+  const payload = JSON.stringify(obj);
+  if (inTelegram && tg.sendData) {
+    tg.sendData(payload);
+  } else {
+    alert('Telegram sendData preview:\n' + payload);
+  }
+}
+
+function openTab(id, el) {
+  haptic();
+  document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('pane-' + id).classList.add('active');
+  if (el) el.classList.add('active');
+}
+
+function openModal(title, msg, onYes) {
+  pendingModalFn = onYes;
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalMsg').textContent = msg;
+  document.getElementById('modalYes').textContent = T('confirmYes');
+  document.getElementById('modalBg').classList.remove('hide');
+}
+function closeModal() { document.getElementById('modalBg').classList.add('hide'); pendingModalFn = null; }
+document.getElementById('modalYes').onclick = () => { const fn = pendingModalFn; closeModal(); if (fn) fn(); };
+
+function confirmAction(type, idx, name) {
+  if (type === 'shutdown') openModal('🛑 ' + name, T('confirmShut'), () => sendOp({op:'act', d:idx, a:'shutdown'}));
+  else if (type === 'restart') openModal('🔁 ' + name, T('confirmReb'), () => sendOp({op:'act', d:idx, a:'restart'}));
+  else if (type === 'reboot') openModal('🔄 ESP32', T('confirmEsp'), () => sendOp({op:'reboot'}));
+}
+
+function renderControl() {
+  const el = document.getElementById('ctrlDevices');
+  const active = devices.filter(d => d.e);
+  if (!active.length) { el.innerHTML = `<div class="empty-box">${T('noDevs')}</div>`; return; }
+  el.innerHTML = active.map(d => `
+    <div class="dev-card">
+      <div class="dev-name">#${d.i+1} ${esc(d.n)}</div>
+      <div class="dev-meta ltr">MAC: ${esc(d.m)} | IP: ${esc(d.ip||'—')}</div>
+      <button class="btn btn-wake" onclick="sendOp({op:'act',d:${d.i},a:'wake'})">${T('wakeBtn')}</button>
+      <div class="act-grid">
+        <button class="btn btn-sec" onclick="sendOp({op:'act',d:${d.i},a:'ping'})">${T('bPing')}</button>
+        <button class="btn btn-sec" onclick="sendOp({op:'act',d:${d.i},a:'health'})">${T('bAgent')}</button>
+        <button class="btn btn-sec" onclick="sendOp({op:'act',d:${d.i},a:'lock'})">${T('bLock')}</button>
+        <button class="btn btn-sec" onclick="sendOp({op:'act',d:${d.i},a:'sleep'})">${T('bSleep')}</button>
+        <button class="btn btn-warn" onclick="confirmAction('restart',${d.i},'${esc(d.n).replace(/'/g,"\\'")}')">${T('bReboot')}</button>
+        <button class="btn btn-danger" onclick="confirmAction('shutdown',${d.i},'${esc(d.n).replace(/'/g,"\\'")}')">${T('bShut')}</button>
+      </div>
+    </div>`).join('');
+}
+
+function renderDevBar() {
+  document.getElementById('devSlotBar').innerHTML = devices.map(d =>
+    `<button type="button" class="slot-btn ${d.e?'on':''} ${d.i===selDev?'active':''}" onclick="selectDev(${d.i})">#${d.i+1} ${d.e?esc(d.n).slice(0,9):T('emptySlot')}</button>`
+  ).join('');
+}
+function selectDev(i) {
+  selDev = i; renderDevBar();
+  const d = devices[i];
+  document.getElementById('dEnabled').checked = !!d.e;
+  document.getElementById('dName').value = d.n || '';
+  document.getElementById('dMac').value = d.m || '';
+  document.getElementById('dIp').value = d.ip || '';
+  document.getElementById('dBcast').value = d.bp || '';
+  document.getElementById('dWolPort').value = d.wp || 9;
+  document.getElementById('dAgentPort').value = d.ap || 9999;
+  document.getElementById('dSecret').value = '';
+  document.getElementById('dSecHint').textContent = d.hs ? T('secSaved') : T('secNone');
+}
+function saveDevice() {
+  const enb = document.getElementById('dEnabled').checked ? 1 : 0;
+  const mac = document.getElementById('dMac').value.trim();
+  if (enb && !/^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$/.test(mac)) {
+    alert(lang==='en' ? 'Invalid MAC Address (e.g. 98:E7:F4:D3:F4:43)' : 'صيغة MAC Address غير صحيحة');
+    return;
+  }
+  sendOp({
+    op:'dev_save', i:selDev, e:enb,
+    n:document.getElementById('dName').value.trim(),
+    m:mac, ip:document.getElementById('dIp').value.trim(),
+    bp:document.getElementById('dBcast').value.trim(),
+    wp:parseInt(document.getElementById('dWolPort').value,10)||9,
+    ap:parseInt(document.getElementById('dAgentPort').value,10)||9999,
+    sec:document.getElementById('dSecret').value
+  });
+}
+
+function daysText(mask) {
+  if (mask===127) return T('dEvery');
+  if (mask===31)  return T('dSunThu');
+  if (mask===62)  return T('dMonFri');
+  return T('days').filter((_,i) => mask & (1<<i)).join(', ') || '—';
+}
+function renderDayPicker() {
+  document.getElementById('dayPicker').innerHTML = T('days').map((n,i) =>
+    `<button type="button" class="day-btn ${(editDaysMask&(1<<i))?'sel':''}" onclick="toggleDay(${i})">${n}</button>`
+  ).join('');
+}
+function toggleDay(i) { editDaysMask ^= (1<<i); renderDayPicker(); }
+function setDaysMask(m) { editDaysMask = m; renderDayPicker(); }
+
+function renderSchedules() {
+  document.getElementById('schCountTitle').textContent = `${T('schTitle')} (${schedules.length}/8)`;
+  document.getElementById('sDev').innerHTML = devices.map(d =>
+    `<option value="${d.i}">#${d.i+1} ${esc(d.n||T('emptySlot'))}${d.e?'':' (off)'}</option>`
+  ).join('');
+  const el = document.getElementById('schList');
+  if (!schedules.length) { el.innerHTML = `<div class="empty-box">${T('noSch')}</div>`; return; }
+  const acts = T('acts');
+  el.innerHTML = schedules.map(s => {
+    const hh = String(s.h).padStart(2,'0'), mm = String(s.m).padStart(2,'0');
+    const dn = (devices[s.d] && devices[s.d].n) || ('PC #'+(s.d+1));
+    return `<div class="sch-card">
+      <div class="sch-top">
+        <div>
+          <div style="font-weight:800;font-size:13.5px">${esc(s.n||acts[s.a])}</div>
+          <div class="hint">${acts[s.a]} — <b style="color:#93c5fd">${esc(dn)}</b> | ${daysText(s.k)}</div>
+        </div>
+        <div style="text-align:center">
+          <div class="ltr" style="font-weight:800;font-size:15px">${hh}:${mm}</div>
+          <span class="badge ${s.e?'b-ok':'b-warn'}">${s.e?T('schOn'):T('schOff')}</span>
+        </div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn btn-sec btn-sm" onclick="sendOp({op:'sch_save',i:${s.i},e:${s.e?0:1},d:${s.d},a:${s.a},h:${s.h},m:${s.m},k:${s.k},n:'${esc(s.n).replace(/'/g,"\\'")}'})">${s.e?T('toggleOff'):T('toggleOn')}</button>
+        <button class="btn btn-primary btn-sm" onclick="openEditSch(${s.i})">${T('edit')}</button>
+        <button class="btn btn-danger btn-sm" onclick="sendOp({op:'sch_del',i:${s.i}})">${T('del')}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function openNewSch() {
+  editSchIdx = -1;
+  document.getElementById('schFormTitle').textContent = T('addSchTitle');
+  document.getElementById('sEnabled').checked = true;
+  document.getElementById('sLabel').value = '';
+  document.getElementById('sTime').value = '08:30';
+  document.getElementById('sAct').value = '0';
+  editDaysMask = 127; renderDayPicker();
+  document.getElementById('schFormBox').classList.remove('hide');
+}
+function openEditSch(idx) {
+  const s = schedules.find(x => x.i === idx);
+  if (!s) return;
+  editSchIdx = idx;
+  document.getElementById('schFormTitle').textContent = T('editSchTitle') + ': ' + s.n;
+  document.getElementById('sEnabled').checked = !!s.e;
+  document.getElementById('sLabel').value = s.n || '';
+  document.getElementById('sTime').value = String(s.h).padStart(2,'0') + ':' + String(s.m).padStart(2,'0');
+  document.getElementById('sDev').value = String(s.d);
+  document.getElementById('sAct').value = String(s.a);
+  editDaysMask = s.k || 127; renderDayPicker();
+  document.getElementById('schFormBox').classList.remove('hide');
+}
+function closeSchForm() { document.getElementById('schFormBox').classList.add('hide'); }
+function saveSchedule() {
+  if ((editDaysMask & 127) === 0) { alert(lang==='en'?'Select at least one day':'اختر يوماً واحداً على الأقل'); return; }
+  const t = (document.getElementById('sTime').value || '08:00').split(':');
+  sendOp({
+    op:'sch_save', i:editSchIdx, e:document.getElementById('sEnabled').checked?1:0,
+    d:parseInt(document.getElementById('sDev').value,10)||0,
+    a:parseInt(document.getElementById('sAct').value,10)||0,
+    h:parseInt(t[0],10)||0, m:parseInt(t[1],10)||0,
+    k:editDaysMask, n:document.getElementById('sLabel').value.trim()
+  });
+}
+function saveTz() { sendOp({op:'tz', tz:parseInt(document.getElementById('tzSelect').value,10)||120}); }
+function saveUsers() { sendOp({op:'users', u:document.getElementById('usrInput').value.trim()}); }
+function saveRemoteLang(l) { sendOp({op:'lang', l}); }
+
+function toggleLocalLang() {
+  lang = (lang === 'ar') ? 'en' : 'ar';
+  applyLang();
+}
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = (lang === 'ar') ? 'rtl' : 'ltr';
+  document.getElementById('langBtn').textContent = (lang === 'ar') ? 'EN' : 'عربي';
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = T(el.getAttribute('data-i18n')); });
+  document.getElementById('sLabel').placeholder = T('sNamePh');
+  const sAct = document.getElementById('sAct'), cur = sAct.value || '0';
+  sAct.innerHTML = T('acts').map((lbl,i) => `<option value="${i}">${lbl}</option>`).join('');
+  sAct.value = cur;
+  document.getElementById('demoBar').textContent = T('demo');
+  document.getElementById('demoBar').classList.toggle('hide', inTelegram);
+
+  document.getElementById('verTag').textContent = 'v' + (rawState.v || '3.6');
+  document.getElementById('hdrSub').textContent = (rawState.w || 'ESP32') + (rawState.ip ? (' • ' + rawState.ip) : '');
+  document.getElementById('stWifi').textContent = rawState.w || '—';
+  document.getElementById('stIp').textContent = rawState.ip || '—';
+  document.getElementById('stRssi').textContent = rawState.r ? (rawState.r + ' dBm') : '—';
+  document.getElementById('stAp').textContent = rawState.ap ? '🟢 ON' : '⚪ OFF';
+  document.getElementById('tzSelect').value = String(rawState.tz ?? 120);
+  document.getElementById('usrInput').value = rawState.u || '';
+
+  const usrBtn = document.getElementById('usrSaveBtn');
+  if (!rawState.adm) { usrBtn.disabled = true; usrBtn.textContent = T('adminOnly'); }
+
+  renderControl();
+  selectDev(selDev);
+  renderDayPicker();
+  renderSchedules();
+}
+
+applyLang();
+</script>
+</body>
+</html>
